@@ -1,0 +1,26 @@
+<!-- pertemuan 10 -->
+
+{% macro kartu_stat(label, nilai, ikon, warna="primary") %}
+<div class="col-xl-3 col-md-6 mb-4">
+  <div class="card border-left-{{ warna }} shadow h-100 py-2">
+    <div class="card-body">
+      <div class="row no-gutters align-items-center">
+        <div class="col mr-2">
+          <div class="text-xs font-weight-bold text-{{ warna }} text-uppercase mb-1">{{ label }}</div>
+          <div class="h5 mb-0 font-weight-bold text-gray-800">{{ nilai }}</div>
+        </div>
+        <div class="col-auto"><i class="fas {{ ikon }} fa-2x text-gray-300"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{# dipakai juga di P12 #}
+{% macro field(f) %}
+<div class="form-group">
+  {{ f.label }}
+  {{ f(class="form-control" ~ (" is-invalid" if f.errors else "")) }}
+  {% for e in f.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+</div>
+{% endmacro %}

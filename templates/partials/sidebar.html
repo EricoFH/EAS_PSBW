@@ -1,0 +1,47 @@
+<ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar">
+
+    <a class="sidebar-brand d-flex align-items-center justify-content-center" href="{{ url_for('dashboard') }}">
+        <div class="sidebar-brand-icon rotate-n-15"><i class="fas fa-boxes"></i></div>
+        <div class="sidebar-brand-text mx-3">{{ app_info.nama }}</div>
+    </a>
+
+    <hr class="sidebar-divider my-0">
+
+    <li class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+        <a class="nav-link" href="{{ url_for('dashboard') }}">
+            <i class="fas fa-fw fa-tachometer-alt"></i><span>Dashboard</span>
+        </a>
+    </li>
+
+    <hr class="sidebar-divider">
+    <div class="sidebar-heading">Manajemen Data</div>
+
+    {% set menu_barang = request.endpoint in ['barang', 'tambah_barang', 'edit_barang'] %}
+    <li class="nav-item {% if menu_barang %}active{% endif %}">
+        <a class="nav-link {% if not menu_barang %}collapsed{% endif %}" href="#" data-toggle="collapse"
+           data-target="#collapseBarang" aria-expanded="{{ 'true' if menu_barang else 'false' }}" aria-controls="collapseBarang">
+            <i class="fas fa-fw fa-box-open"></i><span>Data Barang</span>
+        </a>
+        <div id="collapseBarang" class="collapse {% if menu_barang %}show{% endif %}" data-parent="#accordionSidebar">
+            <div class="bg-white py-2 collapse-inner rounded">
+                <h6 class="collapse-header">Pilih halaman:</h6>
+                <a class="collapse-item {% if request.endpoint in ['barang', 'edit_barang'] %}active{% endif %}" href="{{ url_for('barang') }}">Daftar Barang</a>
+                <a class="collapse-item {% if request.endpoint == 'tambah_barang' %}active{% endif %}" href="{{ url_for('tambah_barang') }}">Tambah Barang</a>
+            </div>
+        </div>
+    </li>
+
+    <hr class="sidebar-divider">
+    <div class="sidebar-heading">Pendukung</div>
+
+    <li class="nav-item {% if request.endpoint == 'profil' %}active{% endif %}">
+        <a class="nav-link" href="{{ url_for('profil') }}">
+            <i class="fas fa-fw fa-life-ring"></i><span>Profil &amp; Bantuan</span>
+        </a>
+    </li>
+
+    <hr class="sidebar-divider d-none d-md-block">
+    <div class="text-center d-none d-md-inline">
+        <button class="rounded-circle border-0" id="sidebarToggle" type="button" aria-label="Lipat sidebar"></button>
+    </div>
+</ul>

@@ -1,0 +1,12 @@
+{% extends "base_auth.html" %}
+{% from "macros.html" import field %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<h1 class="h4 text-gray-900 mb-4 text-center">Login</h1>
+<form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {{ field(form.username) }}
+    {{ field(form.password) }}
+    {{ form.submit(class="btn btn-primary btn-block") }}
+</form>
+{% endblock %}
