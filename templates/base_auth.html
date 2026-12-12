@@ -1,0 +1,21 @@
+<!-- Pertemuan 11 -->
+
+<!DOCTYPE html>
+<html lang="id"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Login{% endblock %} | {{ app_info.nama }}</title>
+  <link href="{{ url_for('static', filename='vendor/fontawesome-free/css/all.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/sb-admin-2.min.css') }}" rel="stylesheet">
+</head>
+<body class="bg-gradient-primary">
+<div class="container"><div class="row justify-content-center mt-5">
+<div class="col-xl-5 col-lg-6 col-md-8"><div class="card shadow-lg border-0"><div class="card-body p-5">
+  {% with pesan_flash = get_flashed_messages(with_categories=true) %}
+    {% for kategori, pesan in pesan_flash %}
+      <div class="alert alert-{{ kategori }}">{{ pesan }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</div></div></div></div></div>
+</body></html>

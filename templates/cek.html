@@ -1,0 +1,13 @@
+<!-- pertemuan 9 -->
+{% extends "base.html" %}
+{% block title %}Cek Kode{% endblock %}
+{% block content %}
+{% if status == "invalid" %}
+  <div class="alert alert-warning">Kode minimal 4 karakter</div>
+{% elif status == "tersedia" %}
+  <div class="alert alert-success">{{ kode }} tersedia</div>
+{% else %}
+  <div class="alert alert-danger">{{ kode }} sudah dipakai</div>
+{% endif %}
+<a href="{{ url_for('dashboard') }}">&larr; Kembali ke Dashboard</a>
+{% endblock %}
