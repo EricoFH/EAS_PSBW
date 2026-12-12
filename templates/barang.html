@@ -47,14 +47,14 @@
                             <a href="{{ url_for('edit_barang', barang_id=b.id) }}" class="btn btn-warning btn-sm" title="Edit">
                                 <i class="fas fa-edit"></i>
                             </a>
-                                {% if session.role == 'admin' %}
-                                <button type="button" class="btn btn-danger btn-sm" title="Hapus"
-                                        data-toggle="modal" data-target="#hapusModal"
-                                        data-nama="{{ b.nama }}"
-                                        data-action="{{ url_for('hapus_barang', barang_id=b.id) }}">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                                {% endif %}
+                            {% if session.role == 'admin' %}
+                            <button type="button" class="btn btn-danger btn-sm" title="Hapus"
+                                    data-toggle="modal" data-target="#hapusModal"
+                                    data-nama="{{ b.nama }}"
+                                    data-action="{{ url_for('hapus_barang', barang_id=b.id) }}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                            {% endif %}
                         </td>
                     </tr>
                     {% endfor %}
@@ -78,6 +78,7 @@
             <div class="modal-footer">
                 <button class="btn btn-secondary" type="button" data-dismiss="modal">Batal</button>
                 <form id="formHapus" method="post" action="">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="btn btn-danger" type="submit">Ya, hapus</button>
                 </form>
             </div>
