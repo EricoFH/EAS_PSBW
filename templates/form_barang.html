@@ -12,35 +12,46 @@
 <div class="card shadow mb-4">
     <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Formulir Data Barang</h6></div>
     <div class="card-body">
-        <!-- novalidate: validasi dilakukan di server (app.py) agar pesan errornya terlihat -->
-        <form method="post" action="{{ aksi }}" novalidate>
+        <!-- novalidate: validasi dilakukan di server (WTForms) agar pesan errornya terlihat -->
+        <form method="post" novalidate>
+            {{ form.hidden_tag() }}
             <div class="form-group">
-                <label for="nama">Nama barang</label>
-                <input type="text" class="form-control" id="nama" name="nama" value="{{ item.get('nama', '') }}" placeholder="Contoh: Penghapus Putih">
+                {{ form.nama.label }}
+                {{ form.nama(class="form-control" + (" is-invalid" if form.nama.errors else ""), placeholder="Contoh: Penghapus Putih") }}
+                {% for err in form.nama.errors %}
+                <div class="invalid-feedback">{{ err }}</div>
+                {% endfor %}
             </div>
             <div class="form-row">
                 <div class="form-group col-md-6">
-                    <label for="kategori">Kategori</label>
-                    <select class="form-control" id="kategori" name="kategori">
-                        <option value="">-- Pilih kategori --</option>
-                        {% for k in kategori %}
-                        <option value="{{ k }}" {% if item.get('kategori') == k %}selected{% endif %}>{{ k }}</option>
-                        {% endfor %}
-                    </select>
+                    {{ form.kategori_id.label }}
+                    {{ form.kategori_id(class="form-control" + (" is-invalid" if form.kategori_id.errors else "")) }}
+                    {% for err in form.kategori_id.errors %}
+                    <div class="invalid-feedback">{{ err }}</div>
+                    {% endfor %}
                 </div>
                 <div class="form-group col-md-6">
-                    <label for="harga">Harga satuan (Rp)</label>
-                    <input type="number" class="form-control" id="harga" name="harga" min="1" value="{{ item.get('harga', '') }}">
+                    {{ form.harga.label }}
+                    {{ form.harga(class="form-control" + (" is-invalid" if form.harga.errors else ""), min="1") }}
+                    {% for err in form.harga.errors %}
+                    <div class="invalid-feedback">{{ err }}</div>
+                    {% endfor %}
                 </div>
             </div>
             <div class="form-row">
                 <div class="form-group col-md-6">
-                    <label for="stok">Stok saat ini</label>
-                    <input type="number" class="form-control" id="stok" name="stok" min="0" value="{{ item.get('stok', '') }}">
+                    {{ form.stok.label }}
+                    {{ form.stok(class="form-control" + (" is-invalid" if form.stok.errors else ""), min="0") }}
+                    {% for err in form.stok.errors %}
+                    <div class="invalid-feedback">{{ err }}</div>
+                    {% endfor %}
                 </div>
                 <div class="form-group col-md-6">
-                    <label for="stok_min">Stok minimum</label>
-                    <input type="number" class="form-control" id="stok_min" name="stok_min" min="0" value="{{ item.get('stok_min', '') }}">
+                    {{ form.stok_min.label }}
+                    {{ form.stok_min(class="form-control" + (" is-invalid" if form.stok_min.errors else ""), min="0") }}
+                    {% for err in form.stok_min.errors %}
+                    <div class="invalid-feedback">{{ err }}</div>
+                    {% endfor %}
                     <small class="form-text text-muted">Barang dianggap menipis jika stok sama dengan atau di bawah angka ini.</small>
                 </div>
             </div>
