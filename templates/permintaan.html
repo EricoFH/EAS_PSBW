@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Permintaan Barang Mitra{% endblock %}
+
+{% block head_extra %}
+<link href="{{ url_for('static', filename='vendor/datatables/dataTables.bootstrap4.min.css') }}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Permintaan Barang dari Mitra Toko</h1>
+    <a href="{{ url_for('barang') }}" class="btn btn-sm btn-secondary shadow-sm">
+        <i class="fas fa-boxes fa-sm"></i> Cek Stok Gudang
+    </a>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Daftar Pengajuan Stok Cabang Surabaya</h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered" id="tabelPermintaan" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>Kode</th>
+                        <th>Toko Mitra</th>
+                        <th>Barang Diminta</th>
+                        <th class="text-right">Diminta</th>
+                        <th class="text-right">Stok Gudang</th>
+                        <th>Waktu Ajuan</th>
+                        <th>Status</th>
+                        <th>Aksi Gudang</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in daftar %}
+                    <tr>
+                        <td class="font-weight-bold">{{ p.kode_permintaan }}</td>
+                        <td>
+                            <div class="font-weight-bold text-dark">{{ p.toko.nama }}</div>
+                            <div class="small text-muted">{{ p.toko.kode }}</div>
+                        </td>
+                        <td>
+                            {{ p.barang.nama }}
+                            {% if p.catatan %}
+                            <div class="small text-muted">Catatan: {{ p.catatan }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="text-right font-weight-bold">{{ p.jumlah }}</td>
+                        <td class="text-right">
+                            <span class="{% if p.barang.stok < p.jumlah %}text-danger font-weight-bold{% else %}text-success{% endif %}">
+                                {{ p.barang.stok }}
+                            </span>
+                        </td>
+                        <td class="small">{{ p.tanggal_minta.strftime('%d/%m/%Y %H:%M') if p.tanggal_minta else '-' }}</td>
+                        <td>
+                            {% if p.status == 'Menunggu' %}
+                                <span class="badge badge-warning">Menunggu</span>
+                            {% elif p.status == 'Disetujui' %}
+                                <span class="badge badge-success">Disetujui</span>
+                            {% else %}
+                                <span class="badge badge-danger">Ditolak</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-nowrap">
+                            {% if p.status == 'Menunggu' %}
+                            <form method="post" action="{{ url_for('setujui_permintaan', permintaan_id=p.id) }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-success btn-sm" title="Setujui & Potong Stok">
+                                    <i class="fas fa-check"></i> Setujui
+                                </button>
+                            </form>
+                            <form method="post" action="{{ url_for('tolak_permintaan', permintaan_id=p.id) }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-danger btn-sm" title="Tolak Permintaan">
+                                    <i class="fas fa-times"></i> Tolak
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="small text-muted">
+                                Selesai {{ p.tanggal_proses.strftime('%d/%m %H:%M') if p.tanggal_proses else '' }}
+                            </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/datatables/jquery.dataTables.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/datatables/dataTables.bootstrap4.min.js') }}"></script>
+<script>
+$(document).ready(function() {
+    $('#tabelPermintaan').DataTable({
+        "order": []
+    });
+});
+</script>
+{% endblock %}

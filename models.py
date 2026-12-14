@@ -10,6 +10,17 @@ class Kategori(db.Model):
     barang = db.relationship("Barang", back_populates="kategori")
     def __str__(self): return self.nama        # {{ b.kategori }} di template lama tetap jalan
 
+class TokoMitra(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    kode = db.Column(db.String(20), unique=True, nullable=False)
+    nama = db.Column(db.String(100), nullable=False)
+    alamat = db.Column(db.String(200), nullable=False)
+    telepon = db.Column(db.String(20))
+    dibuat = db.Column(db.DateTime, default=datetime.now)
+    users = db.relationship("User", back_populates="toko")
+    permintaan = db.relationship("PermintaanBarang", back_populates="toko")
+    def __str__(self): return self.nama
+
 class Barang(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     kode = db.Column(db.String(20), unique=True)
@@ -20,6 +31,7 @@ class Barang(db.Model):
     dibuat = db.Column(db.DateTime, default=datetime.now)
     kategori_id = db.Column(db.ForeignKey("kategori.id"), nullable=False)
     kategori = db.relationship("Kategori", back_populates="barang")
+    permintaan = db.relationship("PermintaanBarang", back_populates="barang")
 
     @property
     def menipis(self): return self.stok <= self.stok_min
@@ -36,5 +48,20 @@ class User(db.Model):
     username = db.Column(db.String(50), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
     role = db.Column(db.String(20), default="staf")
+    toko_id = db.Column(db.ForeignKey("toko_mitra.id"), nullable=True)
+    toko = db.relationship("TokoMitra", back_populates="users")
     def set_password(self, p): self.password_hash = generate_password_hash(p)
     def check_password(self, p): return check_password_hash(self.password_hash, p)
+
+class PermintaanBarang(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    kode_permintaan = db.Column(db.String(25), unique=True, nullable=False)
+    toko_id = db.Column(db.ForeignKey("toko_mitra.id"), nullable=False)
+    barang_id = db.Column(db.ForeignKey("barang.id"), nullable=False)
+    jumlah = db.Column(db.Integer, nullable=False)
+    status = db.Column(db.String(20), default="Menunggu", nullable=False)  # Menunggu, Disetujui, Ditolak
+    catatan = db.Column(db.String(200))
+    tanggal_minta = db.Column(db.DateTime, default=datetime.now)
+    tanggal_proses = db.Column(db.DateTime, nullable=True)
+    toko = db.relationship("TokoMitra", back_populates="permintaan")
+    barang = db.relationship("Barang", back_populates="permintaan")

@@ -7,6 +7,24 @@
 
     <hr class="sidebar-divider my-0">
 
+    {% if session.role == 'mitra' %}
+    <!-- Menu Khusus Akun Toko Mitra -->
+    <div class="sidebar-heading mt-3">Portal Mitra</div>
+
+    <li class="nav-item {% if request.endpoint == 'portal_mitra' %}active{% endif %}">
+        <a class="nav-link" href="{{ url_for('portal_mitra') }}">
+            <i class="fas fa-fw fa-paper-plane"></i><span>Ajukan Permintaan</span>
+        </a>
+    </li>
+
+    <li class="nav-item {% if request.endpoint == 'barang' %}active{% endif %}">
+        <a class="nav-link" href="{{ url_for('barang') }}">
+            <i class="fas fa-fw fa-warehouse"></i><span>Stok Gudang Pusat</span>
+        </a>
+    </li>
+
+    {% else %}
+    <!-- Menu Khusus Admin & Staf Gudang -->
     <li class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
         <a class="nav-link" href="{{ url_for('dashboard') }}">
             <i class="fas fa-fw fa-tachometer-alt"></i><span>Dashboard</span>
@@ -30,6 +48,34 @@
             </div>
         </div>
     </li>
+
+    <li class="nav-item {% if request.endpoint == 'daftar_permintaan' %}active{% endif %}">
+        <a class="nav-link" href="{{ url_for('daftar_permintaan') }}">
+            <i class="fas fa-fw fa-clipboard-list"></i>
+            <span>Permintaan Mitra</span>
+            {% if jumlah_menunggu > 0 %}
+            <span class="badge badge-warning badge-counter ml-2">{{ jumlah_menunggu }}</span>
+            {% endif %}
+        </a>
+    </li>
+
+    {% if session.role == 'admin' %}
+    {% set menu_mitra = request.endpoint in ['daftar_mitra', 'tambah_mitra'] %}
+    <li class="nav-item {% if menu_mitra %}active{% endif %}">
+        <a class="nav-link {% if not menu_mitra %}collapsed{% endif %}" href="#" data-toggle="collapse"
+           data-target="#collapseMitra" aria-expanded="{{ 'true' if menu_mitra else 'false' }}" aria-controls="collapseMitra">
+            <i class="fas fa-fw fa-store"></i><span>Mitra Toko</span>
+        </a>
+        <div id="collapseMitra" class="collapse {% if menu_mitra %}show{% endif %}" data-parent="#accordionSidebar">
+            <div class="bg-white py-2 collapse-inner rounded">
+                <h6 class="collapse-header">Cabang Surabaya:</h6>
+                <a class="collapse-item {% if request.endpoint == 'daftar_mitra' %}active{% endif %}" href="{{ url_for('daftar_mitra') }}">Daftar Toko Mitra</a>
+                <a class="collapse-item {% if request.endpoint == 'tambah_mitra' %}active{% endif %}" href="{{ url_for('tambah_mitra') }}">Tambah Toko Mitra</a>
+            </div>
+        </div>
+    </li>
+    {% endif %}
+    {% endif %}
 
     <hr class="sidebar-divider">
     <div class="sidebar-heading">Pendukung</div>

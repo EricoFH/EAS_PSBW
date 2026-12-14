@@ -7,10 +7,18 @@
 
 {% block content %}
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
-    <h1 class="h3 mb-0 text-gray-800">Daftar Barang</h1>
+    <h1 class="h3 mb-0 text-gray-800">
+        {% if session.role == 'mitra' %}Katalog Stok Gudang Pusat{% else %}Daftar Barang{% endif %}
+    </h1>
+    {% if session.role in ['admin', 'staf'] %}
     <a href="{{ url_for('tambah_barang') }}" class="btn btn-sm btn-primary shadow-sm">
         <i class="fas fa-plus fa-sm text-white-50"></i> Tambah Barang
     </a>
+    {% else %}
+    <a href="{{ url_for('portal_mitra') }}" class="btn btn-sm btn-primary shadow-sm">
+        <i class="fas fa-paper-plane fa-sm text-white-50"></i> Ajukan Permintaan Barang
+    </a>
+    {% endif %}
 </div>
 
 {% if q %}
@@ -28,7 +36,8 @@
                 <thead>
                     <tr>
                         <th>Kode</th><th>Nama Barang</th><th>Kategori</th>
-                        <th class="text-right">Stok</th><th class="text-right">Harga</th><th>Status</th><th>Aksi</th>
+                        <th class="text-right">Stok</th><th class="text-right">Harga</th><th>Status</th>
+                        {% if session.role in ['admin', 'staf'] %}<th>Aksi</th>{% endif %}
                     </tr>
                 </thead>
                 <tbody>
@@ -43,6 +52,7 @@
                             {% if b.stok <= b.stok_min %}<span class="badge badge-danger">Menipis</span>
                             {% else %}<span class="badge badge-success">Aman</span>{% endif %}
                         </td>
+                        {% if session.role in ['admin', 'staf'] %}
                         <td class="text-nowrap">
                             <a href="{{ url_for('edit_barang', barang_id=b.id) }}" class="btn btn-warning btn-sm" title="Edit">
                                 <i class="fas fa-edit"></i>
@@ -56,6 +66,7 @@
                             </button>
                             {% endif %}
                         </td>
+                        {% endif %}
                     </tr>
                     {% endfor %}
                 </tbody>

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Portal Mitra - {{ toko.nama }}{% endblock %}
+
+{% block content %}
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h1 class="h3 mb-1 text-gray-800">Portal Permintaan Barang Mitra</h1>
+        <p class="mb-0 text-muted small">
+            <span class="badge badge-primary mr-1">{{ toko.kode }}</span>
+            <strong>{{ toko.nama }}</strong> &middot; {{ toko.alamat }}
+        </p>
+    </div>
+    <a href="{{ url_for('barang') }}" class="btn btn-sm btn-outline-primary shadow-sm">
+        <i class="fas fa-warehouse fa-sm"></i> Lihat Katalog Stok Gudang
+    </a>
+</div>
+
+<div class="row">
+    <!-- Kolom Kiri: Formulir Pengajuan Permintaan -->
+    <div class="col-lg-5 mb-4">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Ajukan Permintaan Stok Baru</h6>
+            </div>
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {{ form.hidden_tag() }}
+                    <div class="form-group">
+                        {{ form.barang_id.label }}
+                        {{ form.barang_id(class="form-control" + (" is-invalid" if form.barang_id.errors else "")) }}
+                        {% for err in form.barang_id.errors %}
+                        <div class="invalid-feedback">{{ err }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="form-group">
+                        {{ form.jumlah.label }}
+                        {{ form.jumlah(class="form-control" + (" is-invalid" if form.jumlah.errors else ""), min="1", placeholder="Contoh: 10") }}
+                        {% for err in form.jumlah.errors %}
+                        <div class="invalid-feedback">{{ err }}</div>
+                        {% endfor %}
+                        <small class="form-text text-muted">Pastikan jumlah tidak melebihi stok gudang yang tersedia.</small>
+                    </div>
+                    <div class="form-group">
+                        {{ form.catatan.label }}
+                        {{ form.catatan(class="form-control" + (" is-invalid" if form.catatan.errors else ""), placeholder="Contoh: Kebutuhan stok rak depan") }}
+                        {% for err in form.catatan.errors %}
+                        <div class="invalid-feedback">{{ err }}</div>
+                        {% endfor %}
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <i class="fas fa-paper-plane fa-sm mr-1"></i> Kirim Permintaan ke Gudang
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kolom Kanan: Tabel Riwayat Permintaan Toko Ini -->
+    <div class="col-lg-7 mb-4">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Riwayat Permintaan {{ toko.nama }}</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover" width="100%" cellspacing="0">
+                        <thead>
+                            <tr>
+                                <th>Kode</th>
+                                <th>Barang</th>
+                                <th class="text-right">Jumlah</th>
+                                <th>Tanggal</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in riwayat %}
+                            <tr>
+                                <td><span class="font-weight-bold text-dark">{{ p.kode_permintaan }}</span></td>
+                                <td>
+                                    {{ p.barang.nama }}
+                                    {% if p.catatan %}
+                                    <div class="small text-muted">Catatan: {{ p.catatan }}</div>
+                                    {% endif %}
+                                </td>
+                                <td class="text-right">{{ p.jumlah }}</td>
+                                <td class="small">{{ p.tanggal_minta.strftime('%d/%m/%Y %H:%M') if p.tanggal_minta else '-' }}</td>
+                                <td>
+                                    {% if p.status == 'Menunggu' %}
+                                        <span class="badge badge-warning">Menunggu</span>
+                                    {% elif p.status == 'Disetujui' %}
+                                        <span class="badge badge-success">Disetujui</span>
+                                    {% else %}
+                                        <span class="badge badge-danger">Ditolak</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">
+                                    Belum ada riwayat permintaan barang dari toko ini.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

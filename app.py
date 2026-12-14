@@ -1,7 +1,8 @@
 # app.py
-# Sistem Informasi Manajemen Inventaris (InvenTrack)
+# Sistem Informasi Manajemen Inventaris & Distribusi Mitra (InvenTrack)
 # Framework: Flask, Template: SB Admin 2 (Start Bootstrap, lisensi MIT)
 
+from datetime import datetime
 from flask import (
     Flask, render_template, request, redirect, url_for, flash, abort, session
 )
@@ -11,8 +12,8 @@ from flask_migrate import Migrate
 from data import KELOMPOK
 from config import Config
 from auth import login_required, role_required
-from forms import BarangForm, LoginForm
-from models import db, Barang, Kategori, User
+from forms import BarangForm, LoginForm, TokoMitraForm, PermintaanBarangForm
+from models import db, Barang, Kategori, User, TokoMitra, PermintaanBarang
 
 app = Flask(__name__, static_folder="public/static")
 app.config.from_object(Config)
@@ -23,8 +24,8 @@ migrate = Migrate(app, db)
 
 APP_INFO = {
     "nama": "InvenTrack",
-    "deskripsi": "Sistem Informasi Manajemen Inventaris Toko Alat Tulis",
-    "versi": "1.0 (prototipe)",
+    "deskripsi": "Sistem Informasi Manajemen Inventaris & Distribusi Mitra",
+    "versi": "1.1 (multi-mitra)",
     "tahun": 2026,
 }
 
@@ -38,6 +39,15 @@ def pilihan_kategori():
     ]
 
 
+def pilihan_barang_tersedia():
+    return [
+        (b.id, f"{b.kode} - {b.nama} (Stok Gudang: {b.stok})")
+        for b in db.session.execute(
+            db.select(Barang).where(Barang.stok > 0).order_by(Barang.nama)
+        ).scalars()
+    ]
+
+
 @app.template_filter("rupiah")
 def format_rupiah(nilai):
     return "Rp " + f"{nilai:,}".replace(",", ".")
@@ -48,14 +58,23 @@ def data_global():
     menipis = db.session.execute(
         db.select(Barang).where(Barang.stok <= Barang.stok_min)
     ).scalars().all()
-    return {"app_info": APP_INFO, "notif_stok": menipis}
+    menunggu = db.session.execute(
+        db.select(PermintaanBarang).where(PermintaanBarang.status == "Menunggu")
+    ).scalars().all()
+    return {
+        "app_info": APP_INFO,
+        "notif_stok": menipis,
+        "jumlah_menunggu": len(menunggu),
+    }
 
 
-# --- Route Utama (Terhubung ke Database SQLAlchemy) ---
+# --- Route Utama (Gudang Pusat) ---
 
 @app.route("/")
 @login_required
 def dashboard():
+    if session.get("role") == "mitra":
+        return redirect(url_for("portal_mitra"))
     semua = db.session.execute(db.select(Barang)).scalars().all()
     kategori_all = db.session.execute(db.select(Kategori).order_by(Kategori.id)).scalars().all()
     terbaru = db.session.execute(db.select(Barang).order_by(Barang.id.desc()).limit(5)).scalars().all()
@@ -96,7 +115,7 @@ def tambah_barang():
             stok_min=form.stok_min.data,
         )
         db.session.add(b)
-        db.session.flush()  # supaya b.id sudah terbentuk sebelum membuat kode barang
+        db.session.flush()
         b.kode = f"BRG-{b.id:03d}"
         db.session.commit()
         flash(f'Barang "{b.nama}" berhasil ditambahkan.', "success")
@@ -136,6 +155,164 @@ def detail_barang(barang_id):
     item = db.get_or_404(Barang, barang_id)
     return render_template("detail_barang.html", item=item)
 
+
+# --- Route Manajemen Toko Mitra (Khusus Admin) ---
+
+@app.route("/mitra")
+@login_required
+@role_required("admin")
+def daftar_mitra():
+    daftar = db.session.execute(db.select(TokoMitra).order_by(TokoMitra.id)).scalars().all()
+    return render_template("mitra.html", daftar=daftar)
+
+
+@app.route("/mitra/tambah", methods=["GET", "POST"])
+@login_required
+@role_required("admin")
+def tambah_mitra():
+    form = TokoMitraForm()
+    if form.validate_on_submit():
+        uname = form.username.data.strip().lower()
+        sudah_ada = db.session.scalar(db.select(User).filter_by(username=uname))
+        if sudah_ada:
+            flash(f'Username "{uname}" sudah digunakan, silakan pilih username lain.', "danger")
+            return render_template("form_mitra.html", judul="Tambah Toko Mitra", form=form)
+
+        toko = TokoMitra(
+            kode="TEMP",
+            nama=form.nama.data.strip(),
+            alamat=form.alamat.data.strip(),
+            telepon=form.telepon.data.strip() if form.telepon.data else None,
+        )
+        db.session.add(toko)
+        db.session.flush()
+        toko.kode = f"TKO-{toko.id:03d}"
+
+        akun = User(
+            username=uname,
+            role="mitra",
+            toko_id=toko.id,
+        )
+        akun.set_password(form.password.data)
+        db.session.add(akun)
+        db.session.commit()
+
+        flash(f'Toko "{toko.nama}" ({toko.kode}) dan akun "{uname}" berhasil dibuat.', "success")
+        return redirect(url_for("daftar_mitra"))
+
+    return render_template("form_mitra.html", judul="Tambah Toko Mitra", form=form)
+
+
+# --- Route Persetujuan Permintaan Mitra (Admin & Staf Gudang) ---
+
+@app.route("/permintaan")
+@login_required
+@role_required("admin", "staf")
+def daftar_permintaan():
+    semua = db.session.execute(
+        db.select(PermintaanBarang).order_by(PermintaanBarang.id.desc())
+    ).scalars().all()
+    # Urutkan agar status 'Menunggu' selalu tampil di bagian paling atas
+    daftar = sorted(semua, key=lambda p: (0 if p.status == "Menunggu" else 1, -p.id))
+    return render_template("permintaan.html", daftar=daftar)
+
+
+@app.route("/permintaan/<int:permintaan_id>/setujui", methods=["POST"])
+@login_required
+@role_required("admin", "staf")
+def setujui_permintaan(permintaan_id):
+    p = db.get_or_404(PermintaanBarang, permintaan_id)
+    if p.status != "Menunggu":
+        flash(f"Permintaan {p.kode_permintaan} sudah diproses sebelumnya.", "warning")
+        return redirect(url_for("daftar_permintaan"))
+
+    if p.barang.stok < p.jumlah:
+        flash(
+            f'Gagal menyetujui {p.kode_permintaan}: stok "{p.barang.nama}" di gudang tersisa {p.barang.stok} unit (diminta {p.jumlah} unit).',
+            "danger",
+        )
+        return redirect(url_for("daftar_permintaan"))
+
+    p.barang.stok -= p.jumlah
+    p.status = "Disetujui"
+    p.tanggal_proses = datetime.now()
+    db.session.commit()
+
+    flash(
+        f'Permintaan {p.kode_permintaan} dari {p.toko.nama} disetujui. Stok "{p.barang.nama}" otomatis berkurang {p.jumlah} unit.',
+        "success",
+    )
+    return redirect(url_for("daftar_permintaan"))
+
+
+@app.route("/permintaan/<int:permintaan_id>/tolak", methods=["POST"])
+@login_required
+@role_required("admin", "staf")
+def tolak_permintaan(permintaan_id):
+    p = db.get_or_404(PermintaanBarang, permintaan_id)
+    if p.status != "Menunggu":
+        flash(f"Permintaan {p.kode_permintaan} sudah diproses sebelumnya.", "warning")
+        return redirect(url_for("daftar_permintaan"))
+
+    p.status = "Ditolak"
+    p.tanggal_proses = datetime.now()
+    db.session.commit()
+
+    flash(f"Permintaan {p.kode_permintaan} dari {p.toko.nama} telah ditolak.", "warning")
+    return redirect(url_for("daftar_permintaan"))
+
+
+# --- Route Portal Khusus Toko Mitra ---
+
+@app.route("/portal-mitra", methods=["GET", "POST"])
+@login_required
+@role_required("mitra")
+def portal_mitra():
+    toko_id = session.get("toko_id")
+    if not toko_id:
+        flash("Akun mitra ini belum terhubung ke profil toko cabang mana pun.", "danger")
+        return redirect(url_for("logout"))
+
+    toko = db.get_or_404(TokoMitra, toko_id)
+    form = PermintaanBarangForm()
+    form.barang_id.choices = pilihan_barang_tersedia()
+
+    if form.validate_on_submit():
+        barang_dipilih = db.get_or_404(Barang, form.barang_id.data)
+        if form.jumlah.data > barang_dipilih.stok:
+            flash(
+                f'Jumlah permintaan ({form.jumlah.data}) melebihi stok gudang yang tersedia ({barang_dipilih.stok}).',
+                "danger",
+            )
+        else:
+            permintaan = PermintaanBarang(
+                kode_permintaan="TEMP",
+                toko_id=toko.id,
+                barang_id=barang_dipilih.id,
+                jumlah=form.jumlah.data,
+                status="Menunggu",
+                catatan=form.catatan.data.strip() if form.catatan.data else None,
+            )
+            db.session.add(permintaan)
+            db.session.flush()
+            permintaan.kode_permintaan = f"REQ-{permintaan.id:04d}"
+            db.session.commit()
+            flash(
+                f'Permintaan {permintaan.kode_permintaan} untuk "{barang_dipilih.nama}" ({permintaan.jumlah} unit) berhasil dikirim ke gudang.',
+                "success",
+            )
+            return redirect(url_for("portal_mitra"))
+
+    riwayat = db.session.execute(
+        db.select(PermintaanBarang)
+        .where(PermintaanBarang.toko_id == toko.id)
+        .order_by(PermintaanBarang.id.desc())
+    ).scalars().all()
+
+    return render_template("portal_mitra.html", toko=toko, form=form, riwayat=riwayat)
+
+
+# --- Route Utilitas & Informasi ---
 
 @app.route("/cek/<kode>")
 @login_required
@@ -179,6 +356,8 @@ def login():
             session.clear()
             session["username"] = user.username
             session["role"] = user.role
+            session["toko_id"] = user.toko_id
+            session["toko_nama"] = user.toko.nama if user.toko else ""
             flash("Login berhasil", "success")
             return redirect(url_for("dashboard"))
         flash("Username atau password salah", "danger")
