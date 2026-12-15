@@ -370,7 +370,7 @@ def login():
 @app.route("/logout")
 def logout():
     session.clear()
-    flash("Kamu sudah keluar.", "info")
+    flash("Anda sudah keluar.", "info")
     return redirect(url_for("login"))
 
 
