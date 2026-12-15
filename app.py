@@ -59,11 +59,14 @@ def data_global():
         db.select(Barang).where(Barang.stok <= Barang.stok_min)
     ).scalars().all()
     menunggu = db.session.execute(
-        db.select(PermintaanBarang).where(PermintaanBarang.status == "Menunggu")
+        db.select(PermintaanBarang)
+        .where(PermintaanBarang.status == "Menunggu")
+        .order_by(PermintaanBarang.id.desc())
     ).scalars().all()
     return {
         "app_info": APP_INFO,
         "notif_stok": menipis,
+        "notif_permintaan": menunggu,
         "jumlah_menunggu": len(menunggu),
     }
 
